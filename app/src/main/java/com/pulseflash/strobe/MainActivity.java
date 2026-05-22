@@ -28,10 +28,14 @@ public class MainActivity extends Activity {
     private static final String KEY_FREQUENCY = "frequency_hz";
     private static final String KEY_DUTY = "duty_percent";
     private static final String KEY_KEEP_AWAKE = "keep_awake";
+    private static final String KEY_SOURCE = "source_mode";
     private static final int MIN_FREQUENCY = 1;
     private static final int MAX_FREQUENCY = 20;
     private static final int MIN_DUTY = 20;
     private static final int MAX_DUTY = 80;
+    private static final int SOURCE_TORCH = 0;
+    private static final int SOURCE_SCREEN = 1;
+    private static final int SOURCE_BOTH = 2;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private CameraManager cameraManager;
@@ -50,14 +54,19 @@ public class MainActivity extends Activity {
     private Button presetSoft;
     private Button presetSignal;
     private Button presetBurst;
+    private Button sourceTorch;
+    private Button sourceScreen;
+    private Button sourceBoth;
     private SeekBar frequencySeek;
     private SeekBar dutySeek;
     private Switch keepAwakeSwitch;
+    private View screenFlashView;
 
     private String torchCameraId;
     private volatile boolean strobeRunning;
     private volatile boolean torchOn;
     private volatile boolean torchTemporarilyUnavailable;
+    private int sourceMode = SOURCE_TORCH;
     private int frequencyHz = 8;
     private int dutyPercent = 50;
     private String lastError;
@@ -89,6 +98,7 @@ public class MainActivity extends Activity {
         preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
         frequencyHz = preferences.getInt(KEY_FREQUENCY, frequencyHz);
         dutyPercent = preferences.getInt(KEY_DUTY, dutyPercent);
+        sourceMode = preferences.getInt(KEY_SOURCE, sourceMode);
 
         configureSystemBars();
         setContentView(R.layout.activity_main);
@@ -154,19 +164,25 @@ public class MainActivity extends Activity {
         presetSoft = findViewById(R.id.presetSoft);
         presetSignal = findViewById(R.id.presetSignal);
         presetBurst = findViewById(R.id.presetBurst);
+        sourceTorch = findViewById(R.id.sourceTorch);
+        sourceScreen = findViewById(R.id.sourceScreen);
+        sourceBoth = findViewById(R.id.sourceBoth);
         frequencySeek = findViewById(R.id.frequencySeek);
         dutySeek = findViewById(R.id.dutySeek);
         keepAwakeSwitch = findViewById(R.id.keepAwakeSwitch);
+        screenFlashView = findViewById(R.id.screenFlashView);
     }
 
     private void configureControls() {
         frequencyHz = clamp(frequencyHz, MIN_FREQUENCY, MAX_FREQUENCY);
         dutyPercent = clamp(dutyPercent, MIN_DUTY, MAX_DUTY);
+        sourceMode = clamp(sourceMode, SOURCE_TORCH, SOURCE_BOTH);
         frequencySeek.setMax(MAX_FREQUENCY - MIN_FREQUENCY);
         frequencySeek.setProgress(frequencyHz - MIN_FREQUENCY);
         dutySeek.setMax(MAX_DUTY - MIN_DUTY);
         dutySeek.setProgress(dutyPercent - MIN_DUTY);
         keepAwakeSwitch.setChecked(preferences.getBoolean(KEY_KEEP_AWAKE, true));
+        screenFlashView.setOnClickListener(view -> stopStrobe());
 
         toggleButton.setOnClickListener(view -> {
             if (strobeRunning) {
@@ -180,6 +196,9 @@ public class MainActivity extends Activity {
         presetSoft.setOnClickListener(view -> applyPreset(3, 45));
         presetSignal.setOnClickListener(view -> applyPreset(8, 50));
         presetBurst.setOnClickListener(view -> applyPreset(15, 55));
+        sourceTorch.setOnClickListener(view -> applySourceMode(SOURCE_TORCH));
+        sourceScreen.setOnClickListener(view -> applySourceMode(SOURCE_SCREEN));
+        sourceBoth.setOnClickListener(view -> applySourceMode(SOURCE_BOTH));
         keepAwakeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             preferences.edit().putBoolean(KEY_KEEP_AWAKE, isChecked).apply();
             updateKeepScreenOn();
@@ -259,16 +278,16 @@ public class MainActivity extends Activity {
     }
 
     private void startStrobe() {
-        if (!hasCameraPermission()) {
+        if (usesTorch() && !hasCameraPermission()) {
             requestCameraPermission();
             return;
         }
-        if (torchCameraId == null) {
+        if (usesTorch() && torchCameraId == null) {
             lastError = getString(R.string.status_no_flash_detail);
             updateUi();
             return;
         }
-        if (torchTemporarilyUnavailable) {
+        if (usesTorch() && torchTemporarilyUnavailable) {
             lastError = getString(R.string.status_unavailable_detail);
             updateUi();
             return;
@@ -278,6 +297,7 @@ public class MainActivity extends Activity {
         lastError = null;
         strobeRunning = true;
         updateKeepScreenOn();
+        updateScreenBrightness();
         updateUi();
         strobeHandler.removeCallbacksAndMessages(null);
         strobeHandler.post(() -> runStrobeStep(true));
@@ -289,7 +309,9 @@ public class MainActivity extends Activity {
             strobeHandler.removeCallbacksAndMessages(null);
         }
         turnTorch(false);
+        setScreenFlash(false);
         updateKeepScreenOn();
+        updateScreenBrightness();
         updateUi();
     }
 
@@ -315,11 +337,19 @@ public class MainActivity extends Activity {
             return;
         }
 
-        boolean changed = turnTorch(turnOn);
+        boolean changed = true;
+        if (usesTorch()) {
+            changed = turnTorch(turnOn);
+        }
+        if (usesScreen()) {
+            mainHandler.post(() -> setScreenFlash(turnOn));
+        }
         if (!changed && strobeRunning) {
             mainHandler.post(() -> {
                 strobeRunning = false;
+                setScreenFlash(false);
                 updateKeepScreenOn();
+                updateScreenBrightness();
                 updateUi();
             });
             return;
@@ -380,6 +410,17 @@ public class MainActivity extends Activity {
         updateUi();
     }
 
+    private void applySourceMode(int mode) {
+        sourceMode = clamp(mode, SOURCE_TORCH, SOURCE_BOTH);
+        preferences.edit().putInt(KEY_SOURCE, sourceMode).apply();
+        if (strobeRunning) {
+            stopStrobe();
+        }
+        setScreenFlash(false);
+        updateScreenBrightness();
+        updateUi();
+    }
+
     private void updateUi() {
         if (statusTitle == null) {
             return;
@@ -387,39 +428,44 @@ public class MainActivity extends Activity {
 
         frequencyValue.setText(getString(R.string.frequency_value, frequencyHz));
         dutyValue.setText(getString(R.string.duty_value, dutyPercent));
-        modeLabel.setText(getString(R.string.mode_value, getModeName()));
+        modeLabel.setText(getString(R.string.mode_value, getModeName(), getSourceName()));
 
         boolean permissionGranted = hasCameraPermission();
         boolean hasFlash = torchCameraId != null;
-        boolean controlsEnabled = permissionGranted && hasFlash && !torchTemporarilyUnavailable;
+        boolean torchReady = permissionGranted && hasFlash && !torchTemporarilyUnavailable;
+        boolean controlsEnabled = usesScreen() || (usesTorch() && torchReady);
 
-        permissionButton.setVisibility(permissionGranted ? View.GONE : View.VISIBLE);
+        permissionButton.setVisibility(usesTorch() && !permissionGranted ? View.VISIBLE : View.GONE);
         toggleButton.setEnabled(controlsEnabled);
-        steadyButton.setEnabled(controlsEnabled);
+        steadyButton.setEnabled(torchReady);
         frequencySeek.setEnabled(controlsEnabled);
         dutySeek.setEnabled(controlsEnabled);
         presetSoft.setEnabled(controlsEnabled);
         presetSignal.setEnabled(controlsEnabled);
         presetBurst.setEnabled(controlsEnabled);
+        sourceTorch.setEnabled(!strobeRunning);
+        sourceScreen.setEnabled(!strobeRunning);
+        sourceBoth.setEnabled(!strobeRunning);
 
-        if (!permissionGranted) {
+        if (usesTorch() && !permissionGranted) {
             statusTitle.setText(R.string.status_permission_title);
             statusDetail.setText(R.string.status_permission_detail);
-        } else if (!hasFlash) {
+        } else if (usesTorch() && !hasFlash) {
             statusTitle.setText(R.string.status_no_flash_title);
             statusDetail.setText(lastError == null ? getString(R.string.status_no_flash_detail) : lastError);
-        } else if (torchTemporarilyUnavailable) {
+        } else if (usesTorch() && torchTemporarilyUnavailable) {
             statusTitle.setText(R.string.status_unavailable_title);
             statusDetail.setText(R.string.status_unavailable_detail);
         } else if (strobeRunning) {
             statusTitle.setText(R.string.status_running_title);
-            statusDetail.setText(getString(R.string.status_running_detail, frequencyHz, dutyPercent));
+            statusDetail.setText(getString(R.string.status_running_detail, frequencyHz, dutyPercent, getSourceName()));
         } else if (torchOn) {
             statusTitle.setText(R.string.status_steady_title);
             statusDetail.setText(R.string.status_steady_detail);
         } else {
             statusTitle.setText(R.string.status_ready_title);
-            statusDetail.setText(lastError == null ? getString(R.string.status_ready_detail) : lastError);
+            int readyText = sourceMode == SOURCE_SCREEN ? R.string.status_screen_ready_detail : R.string.status_ready_detail;
+            statusDetail.setText(lastError == null ? getString(readyText) : lastError);
         }
 
         toggleButton.setText(strobeRunning ? R.string.action_stop : R.string.action_start);
@@ -427,6 +473,7 @@ public class MainActivity extends Activity {
         toggleButton.setTextColor(strobeRunning ? Color.WHITE : getColorCompat(R.color.primary));
         steadyButton.setText(torchOn && !strobeRunning ? R.string.action_steady_off : R.string.action_steady_on);
         stylePresetButtons();
+        styleSourceButtons();
     }
 
     private void stylePresetButtons() {
@@ -440,6 +487,12 @@ public class MainActivity extends Activity {
         button.setTextColor(getColorCompat(selected ? R.color.on_primary : R.color.primary));
     }
 
+    private void styleSourceButtons() {
+        stylePresetButton(sourceTorch, sourceMode == SOURCE_TORCH);
+        stylePresetButton(sourceScreen, sourceMode == SOURCE_SCREEN);
+        stylePresetButton(sourceBoth, sourceMode == SOURCE_BOTH);
+    }
+
     private String getModeName() {
         if (frequencyHz <= 4) {
             return getString(R.string.mode_soft);
@@ -450,6 +503,36 @@ public class MainActivity extends Activity {
         return getString(R.string.mode_burst);
     }
 
+    private String getSourceName() {
+        if (sourceMode == SOURCE_SCREEN) {
+            return getString(R.string.source_screen);
+        }
+        if (sourceMode == SOURCE_BOTH) {
+            return getString(R.string.source_both);
+        }
+        return getString(R.string.source_torch);
+    }
+
+    private boolean usesTorch() {
+        return sourceMode == SOURCE_TORCH || sourceMode == SOURCE_BOTH;
+    }
+
+    private boolean usesScreen() {
+        return sourceMode == SOURCE_SCREEN || sourceMode == SOURCE_BOTH;
+    }
+
+    private void setScreenFlash(boolean bright) {
+        if (screenFlashView == null) {
+            return;
+        }
+        if (strobeRunning && usesScreen()) {
+            screenFlashView.setVisibility(View.VISIBLE);
+            screenFlashView.setBackgroundColor(bright ? Color.WHITE : Color.BLACK);
+        } else {
+            screenFlashView.setVisibility(View.GONE);
+        }
+    }
+
     private void updateKeepScreenOn() {
         boolean keepAwake = keepAwakeSwitch != null && keepAwakeSwitch.isChecked() && (strobeRunning || torchOn);
         Window window = getWindow();
@@ -458,6 +541,13 @@ public class MainActivity extends Activity {
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
+    }
+
+    private void updateScreenBrightness() {
+        Window window = getWindow();
+        WindowManager.LayoutParams params = window.getAttributes();
+        params.screenBrightness = strobeRunning && usesScreen() ? 1.0f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        window.setAttributes(params);
     }
 
     private int getColorCompat(int colorRes) {

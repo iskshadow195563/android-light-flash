@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse Flash</string>
-    <string name="app_description">Adjustable Android flashlight strobe tool.</string>
-    <string name="app_subtitle">Flash strobe for Xiaomi and Android phones</string>
+    <string name="app_description">Adjustable Android flashlight and screen strobe tool.</string>
+    <string name="app_subtitle">Flash / screen strobe for Xiaomi and Android phones</string>
     <string name="status_permission_title">Camera permission required</string>
     <string name="status_permission_detail">Android requires camera permission to control the rear flash. This app does not take photos, record video, or use the network.</string>
     <string name="status_permission_denied_detail">Camera permission was not granted, so the flashlight cannot be controlled.</string>
@@ -13,8 +13,9 @@
     <string name="status_camera_error_detail">Flash control failed: %1$s</string>
     <string name="status_ready_title">Flash is ready</string>
     <string name="status_ready_detail">Using the rear flash. High-frequency output depends on device hardware and system limits.</string>
+    <string name="status_screen_ready_detail">Using full-screen white/black flashing. Tap anywhere on the screen during strobe to stop.</string>
     <string name="status_running_title">Strobe running</string>
-    <string name="status_running_detail">Currently %1$d Hz with %2$d%% duty. Leaving the app turns the flash off.</string>
+    <string name="status_running_detail">Currently %1$d Hz with %2$d%% duty. Source: %3$s. Leaving the app turns the strobe off.</string>
     <string name="status_steady_title">Steady light mode</string>
     <string name="status_steady_detail">The flashlight is on continuously; press again to turn it off.</string>
     <string name="safety_warning">Strobe light can cause discomfort, migraine, or photosensitive seizure responses. Do not aim it close to eyes, drivers, animals, or reflective surfaces.</string>
@@ -27,15 +28,18 @@
     <string name="frequency_value">%1$d Hz</string>
     <string name="duty_label">Duty cycle</string>
     <string name="duty_value">%1$d%%</string>
+    <string name="source_label">Light source</string>
+    <string name="source_torch">Flash</string>
+    <string name="source_screen">Screen</string>
+    <string name="source_both">Both</string>
     <string name="preset_soft">Soft 3Hz</string>
     <string name="preset_signal">Signal 8Hz</string>
     <string name="preset_burst">Burst 15Hz</string>
-    <string name="mode_value">Mode: %1$s</string>
+    <string name="mode_value">Mode: %1$s · %2$s</string>
     <string name="mode_soft">Soft pulse</string>
     <string name="mode_signal">Signal strobe</string>
     <string name="mode_burst">High strobe</string>
     <string name="keep_awake_title">Keep screen awake</string>
     <string name="keep_awake_detail">Prevents sleep while strobe or steady light is active.</string>
-    <string name="compatibility_note">Compatible with the Android 6.0+ Camera2 torch API; designed for Xiaomi 17 Pro Max / HyperOS and general Android phones.</string>
+    <string name="compatibility_note">Compatible with the Android 6.0+ Camera2 torch API; screen strobe works on devices without flash. Designed for Xiaomi 17 Pro Max / HyperOS and general Android phones.</string>
 </resources>
-

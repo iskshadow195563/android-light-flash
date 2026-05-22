@@ -1,18 +1,42 @@
 # Pulse Flash
 
-Pulse Flash 是一個原生 Android 閃光燈爆閃 app，針對小米 17 Pro Max / HyperOS 與通用 Android 手機設計。它使用 Android Camera2 `setTorchMode` API，不拍照、不錄影、不連網。
+Pulse Flash 是一個手機閃光燈爆閃 app。Android 版本針對小米 17 Pro Max / HyperOS 與通用 Android 手機設計；iOS 版本位於 `ios/PulseFlash`，使用 SwiftUI + AVFoundation。
 
 ## 功能
 
 - 1-20 Hz 可調爆閃頻率
 - 20-80% 可調亮燈比例
+- 閃光燈、螢幕、閃光燈+螢幕同步三種光源
 - 3 Hz、8 Hz、15 Hz 預設模式
 - 常亮手電筒模式
 - Camera2 閃光燈偵測、相機權限處理、閃光燈佔用/不可用狀態提示
 - 離開 app 或切到背景時自動關閉閃光燈
 - Google / Material 風格介面與 adaptive launcher icon
 
+## iOS 版本
+
+iOS 專案在：
+
+```text
+ios\PulseFlash\PulseFlash.xcodeproj
+```
+
+需要 macOS + Xcode 15 或更新版本。用 Xcode 打開後選擇 `PulseFlash` scheme，連接 iPhone 真機即可 build/run。iOS 模擬器沒有實體閃光燈，因此只能檢查 UI，不能測試爆閃。
+
+iOS 版本功能：
+
+- 1-20 Hz 可調爆閃頻率
+- 20-80% 可調亮燈比例
+- Flash / Screen / Both 三種光源，Screen 模式不需要相機硬體
+- 3 Hz、8 Hz、15 Hz 預設模式
+- 常亮手電筒模式
+- 相機權限、無閃光燈、閃光燈鎖定失敗提示
+- 離開畫面自動關閉閃光燈
+- iOS app icon 與 Google / Material 風格 SwiftUI 介面
+
 ## 建置
+
+### Android
 
 本工作區已在 `.tools` 內配置 JDK 17、Android SDK Platform 35、Build Tools 35.0.0。PowerShell 內可直接使用：
 
@@ -32,14 +56,24 @@ app\build\outputs\apk\debug\app-debug.apk
 已簽名的 release APK 位於：
 
 ```text
-dist\PulseFlash-1.0.0-release.apk
+dist\PulseFlash-1.1.0-release.apk
 ```
 
 如手機已開啟 USB 偵錯，可用：
 
 ```powershell
-.\.tools\android-sdk\platform-tools\adb.exe install -r .\dist\PulseFlash-1.0.0-release.apk
+.\.tools\android-sdk\platform-tools\adb.exe install -r .\dist\PulseFlash-1.1.0-release.apk
 ```
+
+### iOS
+
+在 macOS 上：
+
+```bash
+open ios/PulseFlash/PulseFlash.xcodeproj
+```
+
+Release/TestFlight/App Store 簽名需要在 Xcode 裡選擇你的 Apple Developer Team。
 
 ## 安全提示
 

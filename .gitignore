@@ -11,3 +11,10 @@ captures/
 *.idsig
 *.jks
 *.keystore
+
+# Xcode / iOS
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.dSYM/

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse Flash</string>
-    <string name="app_description">可調頻率的 Android 閃光燈爆閃工具。</string>
-    <string name="app_subtitle">小米與通用 Android 閃光燈爆閃</string>
+    <string name="app_description">可調頻率的 Android 閃光燈與螢幕爆閃工具。</string>
+    <string name="app_subtitle">小米與通用 Android 閃光燈 / 螢幕爆閃</string>
     <string name="status_permission_title">需要相機權限</string>
     <string name="status_permission_detail">Android 需要相機權限才可以控制背面閃光燈。此 app 不拍照、不錄影、不連網。</string>
     <string name="status_permission_denied_detail">未取得相機權限，無法控制閃光燈。</string>
@@ -13,8 +13,9 @@
     <string name="status_camera_error_detail">閃光燈控制失敗：%1$s</string>
     <string name="status_ready_title">閃光燈已就緒</string>
     <string name="status_ready_detail">使用背面閃光燈。高頻效果會受手機硬體與系統限制影響。</string>
+    <string name="status_screen_ready_detail">使用螢幕全屏白黑切換。爆閃期間可點擊螢幕任意位置停止。</string>
     <string name="status_running_title">爆閃運行中</string>
-    <string name="status_running_detail">目前 %1$d Hz，亮燈比例 %2$d%%。離開 app 會自動熄滅。</string>
+    <string name="status_running_detail">目前 %1$d Hz，亮燈比例 %2$d%%，光源：%3$s。離開 app 會自動熄滅。</string>
     <string name="status_steady_title">常亮模式</string>
     <string name="status_steady_detail">閃光燈保持開啟；再次按下即可關閉。</string>
     <string name="safety_warning">爆閃可能引起不適、偏頭痛或光敏性癲癇反應。請勿對人眼、駕駛者、動物或反光表面近距離使用。</string>
@@ -27,15 +28,18 @@
     <string name="frequency_value">%1$d Hz</string>
     <string name="duty_label">亮燈比例</string>
     <string name="duty_value">%1$d%%</string>
+    <string name="source_label">光源</string>
+    <string name="source_torch">閃光燈</string>
+    <string name="source_screen">螢幕</string>
+    <string name="source_both">同步</string>
     <string name="preset_soft">柔和 3Hz</string>
     <string name="preset_signal">信號 8Hz</string>
     <string name="preset_burst">爆閃 15Hz</string>
-    <string name="mode_value">模式：%1$s</string>
+    <string name="mode_value">模式：%1$s · %2$s</string>
     <string name="mode_soft">柔和脈衝</string>
     <string name="mode_signal">信號爆閃</string>
     <string name="mode_burst">高頻爆閃</string>
     <string name="keep_awake_title">螢幕保持常亮</string>
     <string name="keep_awake_detail">爆閃或常亮時防止螢幕自動關閉。</string>
-    <string name="compatibility_note">兼容 Android 6.0+ Camera2 閃光燈 API；已按小米 17 Pro Max / HyperOS 與通用 Android 手機設計。</string>
+    <string name="compatibility_note">兼容 Android 6.0+ Camera2 閃光燈 API；螢幕爆閃可在無閃光燈裝置上使用。已按小米 17 Pro Max / HyperOS 與通用 Android 手機設計。</string>
 </resources>
-
